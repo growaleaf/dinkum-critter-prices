@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dinkum Critter Sell Price & Dive Location Reference</title>
+<style>
+  :root {
+    --bg: #15171e;
+    --panel: #1f222c;
+    --border: #363a48;
+    --text: #e8e9ee;
+    --muted: #949aad;
+    --accent: #3f8ac2;
+    --highlight: #2a3a2c;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.4;
+  }
+  main {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 24px 16px 64px;
+  }
+  h1 {
+    font-size: 1.4rem;
+    margin: 0 0 4px;
+  }
+  h2 {
+    font-size: 1.05rem;
+    margin: 0 0 12px;
+  }
+  p.sub {
+    color: var(--muted);
+    margin: 0 0 24px;
+    font-size: 0.9rem;
+  }
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  input[type="text"], input[type="number"], select {
+    padding: 10px;
+    font-size: 1rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    width: 100%;
+  }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 4px;
+  }
+  .controls > div {
+    flex: 1 1 200px;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+    margin-top: 16px;
+  }
+  th, td {
+    text-align: left;
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  th.active {
+    color: var(--text);
+  }
+  th .arrow {
+    font-size: 0.75em;
+    margin-left: 4px;
+  }
+  td.num, th.num {
+    text-align: right;
+    white-space: nowrap;
+  }
+  td.qty-cell {
+    text-align: center;
+    white-space: nowrap;
+  }
+  td.qty-cell input {
+    width: 60px;
+    padding: 6px;
+    text-align: right;
+  }
+  tr.top-row td {
+    background: var(--highlight);
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.9rem;
+    padding: 12px 0;
+  }
+  .haul-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    font-size: 0.95rem;
+    margin-top: 12px;
+  }
+  .haul-summary strong {
+    color: var(--accent);
+  }
+  footer {
+    color: var(--muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+    padding-top: 16px;
+    margin-top: 32px;
+  }
+  footer p { margin: 0 0 6px; }
+  footer a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dinkum Critter Sell Price & Dive Location Reference</h1>
+  <p class="sub">Just dived up a critter? Filter by rarity, biome or season, or search by name, to see its sell price in 10 seconds.</p>
+
+  <div class="panel">
+    <div class="controls">
+      <div>
+        <label for="rarity-filter">Rarity</label>
+        <select id="rarity-filter">
+          <option value="">All rarities</option>
+        </select>
+      </div>
+      <div>
+        <label for="biome-filter">Biome</label>
+        <select id="biome-filter">
+          <option value="">All biomes</option>
+        </select>
+      </div>
+      <div>
+        <label for="season-filter">Season</label>
+        <select id="season-filter">
+          <option value="">All seasons</option>
+        </select>
+      </div>
+      <div>
+        <label for="text-filter">Search name</label>
+        <input type="text" id="text-filter" placeholder="e.g. crab, yabbie">
+      </div>
+    </div>
+    <table id="critter-table">
+      <thead>
+        <tr>
+          <th class="num" data-key="number">#<span class="arrow"></span></th>
+          <th data-key="name">Critter<span class="arrow"></span></th>
+          <th data-key="biome">Biome<span class="arrow"></span></th>
+          <th data-key="time">Time<span class="arrow"></span></th>
+          <th data-key="season">Season<span class="arrow"></span></th>
+          <th data-key="rarity">Rarity<span class="arrow"></span></th>
+          <th class="num" data-key="sell_price">Sell Price<span class="arrow"></span></th>
+          <th class="num">Haul qty</th>
+        </tr>
+      </thead>
+      <tbody id="critter-tbody"></tbody>
+    </table>
+    <div id="empty-msg" class="empty" style="display:none;">No critters match this filter.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Haul calculator</h2>
+    <p class="sub" style="margin-bottom:8px;">Enter how many of each critter you just hauled up. The top three rows by total Dinks are highlighted. Nothing here leaves this browser.</p>
+    <div class="haul-summary">
+      <div>Total haul: <strong id="haul-total">0 Dinks</strong></div>
+      <div><button type="button" id="reset-btn">Reset haul</button></div>
+    </div>
+  </div>
+
+  <footer id="disclosure">
+    <p>Data source: bloxodes.com, "Dinkum Critters" wiki page (https://bloxodes.com/wiki/dinkum/critters). Fetched 2026-11-30, page last updated 2026-11-18.</p>
+    <p>25 critters parsed, across five rarity tiers (Common, Uncommon, Rare, Very Rare, Super Rare). Single source; verify in game. Haul quantities are stored only in this browser's local storage; nothing is sent over the network.</p>
+    <p>See also: <a href="https://growaleaf.github.io/dinkum-reference/">the fish and bug reference</a> for the rest of the Pedia.</p>
+  </footer>
+</main>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  var STORAGE_KEY = "dinkum-critter-haul";
+  var tbody = document.getElementById("critter-tbody");
+  var emptyMsg = document.getElementById("empty-msg");
+  var rarityFilter = document.getElementById("rarity-filter");
+  var biomeFilter = document.getElementById("biome-filter");
+  var seasonFilter = document.getElementById("season-filter");
+  var textFilter = document.getElementById("text-filter");
+  var headers = document.querySelectorAll("#critter-table th[data-key]");
+  var haulTotalEl = document.getElementById("haul-total");
+  var resetBtn = document.getElementById("reset-btn");
+
+  var sortKey = "number";
+  var sortDir = 1;
+
+  var haul = {};
+  try {
+    haul = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
+  } catch (e) {
+    haul = {};
+  }
+
+  function saveHaul() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(haul));
+    } catch (e) {
+      // localStorage unavailable; haul quantities will not persist.
+    }
+  }
+
+  function uniqueSorted(values) {
+    var seen = [];
+    values.forEach(function (v) {
+      if (seen.indexOf(v) === -1) seen.push(v);
+    });
+    return seen;
+  }
+
+  var rarities = uniqueSorted(CRITTERS.map(function (c) { return c.rarity; }));
+  rarities.forEach(function (r) {
+    var opt = document.createElement("option");
+    opt.value = r;
+    opt.textContent = r;
+    rarityFilter.appendChild(opt);
+  });
+
+  var biomes = uniqueSorted(CRITTERS.reduce(function (acc, c) { return acc.concat(c.biome); }, [])).sort();
+  biomes.forEach(function (b) {
+    var opt = document.createElement("option");
+    opt.value = b;
+    opt.textContent = b;
+    biomeFilter.appendChild(opt);
+  });
+
+  var seasons = uniqueSorted(CRITTERS.reduce(function (acc, c) { return acc.concat(c.season); }, [])).sort();
+  seasons.forEach(function (s) {
+    var opt = document.createElement("option");
+    opt.value = s;
+    opt.textContent = s;
+    seasonFilter.appendChild(opt);
+  });
+
+  function currentRows() {
+    var rarity = rarityFilter.value;
+    var biome = biomeFilter.value;
+    var season = seasonFilter.value;
+    var text = textFilter.value.trim().toLowerCase();
+    var rows = CRITTERS.filter(function (c) {
+      var rarityOk = rarity === "" || c.rarity === rarity;
+      var biomeOk = biome === "" || c.biome.indexOf(biome) !== -1;
+      var seasonOk = season === "" || c.season.indexOf(season) !== -1;
+      var textOk = text.length === 0 || c.name.toLowerCase().indexOf(text) !== -1;
+      return rarityOk && biomeOk && seasonOk && textOk;
+    });
+    rows = rows.slice();
+    rows.sort(function (a, b) {
+      var av = a[sortKey];
+      var bv = b[sortKey];
+      if (Array.isArray(av)) av = av.join(", ");
+      if (Array.isArray(bv)) bv = bv.join(", ");
+      if (typeof av === "string") {
+        return sortDir * av.localeCompare(bv);
+      }
+      return sortDir * (av - bv);
+    });
+    return rows;
+  }
+
+  function topThreeNumbers() {
+    var totals = CRITTERS
+      .map(function (c) {
+        var qty = haul[c.number] || 0;
+        return { number: c.number, total: qty * c.sell_price };
+      })
+      .filter(function (t) { return t.total > 0; })
+      .sort(function (a, b) { return b.total - a.total; })
+      .slice(0, 3)
+      .map(function (t) { return t.number; });
+    return totals;
+  }
+
+  function updateHaulTotal() {
+    var total = 0;
+    CRITTERS.forEach(function (c) {
+      var qty = haul[c.number] || 0;
+      total += qty * c.sell_price;
+    });
+    haulTotalEl.textContent = total + " Dinks";
+  }
+
+  function render() {
+    var rows = currentRows();
+    var topNumbers = topThreeNumbers();
+    tbody.innerHTML = "";
+    if (rows.length === 0) {
+      emptyMsg.style.display = "block";
+    } else {
+      emptyMsg.style.display = "none";
+    }
+
+    rows.forEach(function (c) {
+      var tr = document.createElement("tr");
+      if (topNumbers.indexOf(c.number) !== -1) tr.className = "top-row";
+
+      var tdNum = document.createElement("td");
+      tdNum.className = "num";
+      tdNum.textContent = "#" + c.number;
+      tr.appendChild(tdNum);
+
+      var tdName = document.createElement("td");
+      tdName.textContent = c.name;
+      tr.appendChild(tdName);
+
+      var tdBiome = document.createElement("td");
+      tdBiome.textContent = c.biome.join(", ");
+      tr.appendChild(tdBiome);
+
+      var tdTime = document.createElement("td");
+      tdTime.textContent = c.time.join(", ");
+      tr.appendChild(tdTime);
+
+      var tdSeason = document.createElement("td");
+      tdSeason.textContent = c.season.join(", ");
+      tr.appendChild(tdSeason);
+
+      var tdRarity = document.createElement("td");
+      tdRarity.textContent = c.rarity;
+      tr.appendChild(tdRarity);
+
+      var tdPrice = document.createElement("td");
+      tdPrice.className = "num";
+      tdPrice.textContent = c.sell_price + " Dinks";
+      tr.appendChild(tdPrice);
+
+      var tdQty = document.createElement("td");
+      tdQty.className = "qty-cell";
+      var qtyInput = document.createElement("input");
+      qtyInput.type = "number";
+      qtyInput.min = "0";
+      qtyInput.value = haul[c.number] || 0;
+      qtyInput.addEventListener("input", function () {
+        var val = parseInt(qtyInput.value, 10);
+        if (!val || val <= 0) {
+          delete haul[c.number];
+        } else {
+          haul[c.number] = val;
+        }
+        saveHaul();
+        updateHaulTotal();
+        render();
+      });
+      tdQty.appendChild(qtyInput);
+      tr.appendChild(tdQty);
+
+      tbody.appendChild(tr);
+    });
+  }
+
+  headers.forEach(function (th) {
+    th.addEventListener("click", function () {
+      var key = th.getAttribute("data-key");
+      if (!key) return;
+      if (sortKey === key) {
+        sortDir = -sortDir;
+      } else {
+        sortKey = key;
+        sortDir = key === "name" || key === "biome" || key === "time" || key === "season" || key === "rarity" ? 1 : -1;
+      }
+      headers.forEach(function (h) {
+        h.classList.remove("active");
+        var arrow = h.querySelector(".arrow");
+        if (arrow) arrow.textContent = "";
+      });
+      th.classList.add("active");
+      var arrow = th.querySelector(".arrow");
+      if (arrow) arrow.textContent = sortDir === 1 ? "↑" : "↓";
+      render();
+    });
+  });
+
+  rarityFilter.addEventListener("change", render);
+  biomeFilter.addEventListener("change", render);
+  seasonFilter.addEventListener("change", render);
+  textFilter.addEventListener("input", render);
+
+  resetBtn.addEventListener("click", function () {
+    haul = {};
+    saveHaul();
+    updateHaulTotal();
+    render();
+  });
+
+  render();
+  updateHaulTotal();
+})();
+</script>
+</body>
+</html>
